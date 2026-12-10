@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 func resourceAccount() *schema.Resource {
@@ -57,6 +58,15 @@ func resourceAccount() *schema.Resource {
 				Computed:    true,
 				Description: "The Nullplatform Resource Name (NRN) for the account",
 			},
+			"status": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				Computed:     true,
+				ValidateFunc: validation.StringInSlice([]string{"active", "inactive"}, false),
+				Description: "The status of the account: `active` or `inactive`. Left out, the account keeps the status " +
+					"the platform gives it (`active` on create). An account requested `inactive` is created and then " +
+					"set inactive, since the API creates every account active.",
+			},
 			"settings": {
 				Type:             schema.TypeString,
 				Optional:         true,
@@ -95,6 +105,7 @@ func AccountCreate(d *schema.ResourceData, m any) error {
 		RepositoryPrefix:   d.Get("repository_prefix").(string),
 		RepositoryProvider: d.Get("repository_provider").(string),
 		Slug:               d.Get("slug").(string),
+		Status:             d.Get("status").(string),
 		Settings:           settings,
 	}
 
@@ -104,6 +115,14 @@ func AccountCreate(d *schema.ResourceData, m any) error {
 	}
 
 	d.SetId(strconv.Itoa(account.Id))
+
+	// The API creates every account active whatever status the create sends:
+	// a requested status it did not take is set right after.
+	if newAccount.Status != "" && account.Status != newAccount.Status {
+		if err := nullOps.PatchAccount(d.Id(), &Account{Status: newAccount.Status}); err != nil {
+			return fmt.Errorf("account %s was created but setting its status to %s failed: %w", d.Id(), newAccount.Status, err)
+		}
+	}
 
 	if err := d.Set("organization_id", account.OrganizationId); err != nil {
 		return fmt.Errorf("error setting organization_id: %w", err)
@@ -143,6 +162,8 @@ func AccountRead(d *schema.ResourceData, m any) error {
 	if err := d.Set("nrn", account.Nrn); err != nil {
 		return err
 	}
+	// Setting a string attribute cannot fail.
+	_ = d.Set("status", account.Status)
 
 	settingsJSON, err := json.Marshal(account.Settings)
 	if err != nil {
@@ -172,6 +193,9 @@ func AccountUpdate(d *schema.ResourceData, m any) error {
 	}
 	if d.HasChange("slug") {
 		account.Slug = d.Get("slug").(string)
+	}
+	if d.HasChange("status") {
+		account.Status = d.Get("status").(string)
 	}
 	if d.HasChange("settings") {
 		settingsJSON := d.Get("settings").(string)
