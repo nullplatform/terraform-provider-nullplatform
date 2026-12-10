@@ -121,7 +121,8 @@ func (c *NullClient) UpdateUser(userID string, u *User) error {
 		return fmt.Errorf("failed to encode user: %v", err)
 	}
 
-	res, err := c.MakeRequest("PATCH", path, &buf)
+	// The users API registers PUT /user/:id only (it updates the fields sent).
+	res, err := c.MakeRequest("PUT", path, &buf)
 	if err != nil {
 		return fmt.Errorf("failed to make API request: %v", err)
 	}
