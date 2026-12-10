@@ -26,8 +26,17 @@ type ErrorResponse struct {
 }
 
 func (c *NullClient) CreateDimension(d *Dimension) (*Dimension, error) {
+	// The API requires order on create; Dimension omits a zero order (so an
+	// update without it leaves the order alone), so the create body sends it
+	// explicitly.
+	payload := struct {
+		Name  string `json:"name"`
+		NRN   string `json:"nrn"`
+		Order int    `json:"order"`
+	}{Name: d.Name, NRN: d.NRN, Order: d.Order}
+
 	var buf bytes.Buffer
-	err := json.NewEncoder(&buf).Encode(d)
+	err := json.NewEncoder(&buf).Encode(payload)
 	if err != nil {
 		return nil, fmt.Errorf("error encoding dimension: %v", err)
 	}

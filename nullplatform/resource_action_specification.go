@@ -20,6 +20,11 @@ func resourceActionSpecification() *schema.Resource {
 		UpdateContext: ActionSpecificationUpdate,
 		DeleteContext: ActionSpecificationDelete,
 
+		// Every content change mints a new snapshot: mark last_snapshot_id as
+		// known after apply, so a resource pinning it plans the new value instead
+		// of keeping the old one or failing with "inconsistent final plan".
+		CustomizeDiff: actionSpecificationSnapshotCustomizeDiff,
+
 		Importer: &schema.ResourceImporter{
 			StateContext: func(ctx context.Context, d *schema.ResourceData, meta interface{}) ([]*schema.ResourceData, error) {
 				d.Set("id", d.Id())
@@ -34,9 +39,12 @@ func resourceActionSpecification() *schema.Resource {
 				Description: "Name of the action specification",
 			},
 			"description": {
-				Type:        schema.TypeString,
-				Optional:    true,
-				Description: "Description of the action specification",
+				Type:     schema.TypeString,
+				Optional: true,
+				Description: "Not stored by the API: action specifications have no description, so the value is " +
+					"never read back. Ignored when planning; it will be removed in a future version.",
+				Deprecated:       "The API does not store a description for action specifications; this attribute is ignored.",
+				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool { return true },
 			},
 			"slug": {
 				Type:        schema.TypeString,
@@ -123,8 +131,8 @@ func resourceActionSpecification() *schema.Resource {
 			"annotations": {
 				Type:             schema.TypeString,
 				Optional:         true,
-				Description:      "JSON string containing annotations for the action specification",
-				DiffSuppressFunc: suppressEquivalentJSON,
+				Description:      "JSON string containing annotations for the action specification. The API returns an empty object when none are set, which is treated as unset.",
+				DiffSuppressFunc: suppressEquivalentJSONOrEmptyObject,
 			},
 			"external": {
 				Type:             schema.TypeString,
@@ -459,4 +467,32 @@ func ActionSpecificationDelete(ctx context.Context, d *schema.ResourceData, m in
 
 	d.SetId("")
 	return nil
+}
+
+// actionSpecificationContentFields are the attributes whose change the API
+// stores as a new snapshot of the action specification.
+var actionSpecificationContentFields = []string{
+	"name", "type", "parameters", "results", "retryable", "parallelize",
+	"icon", "annotations", "external", "enabled_when",
+}
+
+func actionSpecificationSnapshotCustomizeDiff(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+	if d.Id() == "" {
+		return nil
+	}
+	for _, f := range actionSpecificationContentFields {
+		if d.HasChange(f) {
+			return d.SetNewComputed("last_snapshot_id")
+		}
+	}
+	return nil
+}
+
+// suppressEquivalentJSONOrEmptyObject is suppressEquivalentJSON that also
+// treats an empty object as unset: the API answers {} for a field never set.
+func suppressEquivalentJSONOrEmptyObject(k, old, new string, d *schema.ResourceData) bool {
+	if (old == "{}" && new == "") || (old == "" && new == "{}") {
+		return true
+	}
+	return suppressEquivalentJSON(k, old, new, d)
 }

@@ -118,55 +118,18 @@ func (c *NullClient) PatchActionSpecification(specId string, s *ActionSpecificat
 	return nil
 }
 
-func (c *NullClient) ListActionSpecifications(serviceSpecId string) ([]*ActionSpecification, error) {
-	path := fmt.Sprintf("/service_specification/%s/action_specification", serviceSpecId)
-
-	res, err := c.MakeRequest("GET", path, nil)
-	if err != nil {
-		return nil, fmt.Errorf("failed to make API request: %v", err)
-	}
-	defer res.Body.Close()
-
-	if res.StatusCode != http.StatusOK {
-		bodyBytes, _ := io.ReadAll(res.Body)
-		return nil, fmt.Errorf("failed to list action specifications: status code %d, response: %s", res.StatusCode, string(bodyBytes))
-	}
-
-	var result struct {
-		Results []*ActionSpecification `json:"results"`
-	}
-	if err := json.NewDecoder(res.Body).Decode(&result); err != nil {
-		return nil, fmt.Errorf("failed to decode API response: %v", err)
-	}
-
-	return result.Results, nil
+// ListActionSpecifications lists every action specification of a service
+// specification, reading all pages (the listing returns 30 per page by default).
+func (c *NullClient) ListActionSpecifications(parentId string) ([]*ActionSpecification, error) {
+	path := fmt.Sprintf("/service_specification/%s/action_specification", parentId)
+	return listAllPages(c, path, map[string]string{}, "action specifications", func(a *ActionSpecification) string { return a.Id })
 }
 
-// ListLinkActionSpecifications lists the action specifications owned by a link
-// specification (GET /link_specification/:id/action_specification). Mirrors
-// ListActionSpecifications, which is service-specification-only.
-func (c *NullClient) ListLinkActionSpecifications(linkSpecId string) ([]*ActionSpecification, error) {
-	path := fmt.Sprintf("/link_specification/%s/action_specification", linkSpecId)
-
-	res, err := c.MakeRequest("GET", path, nil)
-	if err != nil {
-		return nil, fmt.Errorf("failed to make API request: %v", err)
-	}
-	defer res.Body.Close()
-
-	if res.StatusCode != http.StatusOK {
-		bodyBytes, _ := io.ReadAll(res.Body)
-		return nil, fmt.Errorf("failed to list link action specifications: status code %d, response: %s", res.StatusCode, string(bodyBytes))
-	}
-
-	var result struct {
-		Results []*ActionSpecification `json:"results"`
-	}
-	if err := json.NewDecoder(res.Body).Decode(&result); err != nil {
-		return nil, fmt.Errorf("failed to decode API response: %v", err)
-	}
-
-	return result.Results, nil
+// ListLinkActionSpecifications lists every action specification owned by a link
+// specification (GET /link_specification/:id/action_specification), reading all pages.
+func (c *NullClient) ListLinkActionSpecifications(parentId string) ([]*ActionSpecification, error) {
+	path := fmt.Sprintf("/link_specification/%s/action_specification", parentId)
+	return listAllPages(c, path, map[string]string{}, "link action specifications", func(a *ActionSpecification) string { return a.Id })
 }
 
 func (c *NullClient) DeleteActionSpecification(specId string, parentType, parentId string) error {
