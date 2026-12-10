@@ -169,8 +169,8 @@ resource "nullplatform_action_specification" "unarchive_redis_action" {
 
 ### Optional
 
-- `annotations` (String) JSON string containing annotations for the action specification
-- `description` (String) Description of the action specification
+- `annotations` (String) JSON string containing annotations for the action specification. The API returns an empty object when none are set, which is treated as unset.
+- `description` (String, Deprecated) Not stored by the API: action specifications have no description, so the value is never read back. Ignored when planning; it will be removed in a future version.
 - `enabled_when` (String) Condition that must be met for the action to be enabled
 - `external` (String) JSON string with the configuration for resolving external context data via the nullplatform agent
 - `icon` (String) Icon for the action specification
