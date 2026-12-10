@@ -24,11 +24,16 @@ func resourceDimension() *schema.Resource {
 			},
 		},
 
+		// The API changes only the status and order of a dimension. A new name is
+		// refused at plan time, before any request, instead of replacing the
+		// dimension (which would delete its values) or failing mid-apply.
+		CustomizeDiff: refuseDimensionRename,
+
 		Schema: AddNRNSchema(map[string]*schema.Schema{
 			"name": {
 				Type:        schema.TypeString,
 				Required:    true,
-				Description: "The name of the dimension.",
+				Description: "The name of the dimension. The API does not rename a dimension: changing it is refused at plan time.",
 			},
 			"slug": {
 				Type:        schema.TypeString,
@@ -43,7 +48,7 @@ func resourceDimension() *schema.Resource {
 			"order": {
 				Type:        schema.TypeInt,
 				Optional:    true,
-				Description: "The order of the dimension.",
+				Description: "The order of the dimension. Sent as 0 when not set.",
 			},
 		}),
 	}
@@ -112,9 +117,6 @@ func DimensionUpdate(d *schema.ResourceData, m interface{}) error {
 
 	dimension := &Dimension{}
 
-	if d.HasChange("name") {
-		dimension.Name = d.Get("name").(string)
-	}
 	if d.HasChange("order") {
 		dimension.Order = d.Get("order").(int)
 	}
@@ -137,5 +139,13 @@ func DimensionDelete(d *schema.ResourceData, m interface{}) error {
 	}
 
 	d.SetId("")
+	return nil
+}
+
+func refuseDimensionRename(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+	if d.Id() != "" && d.HasChange("name") {
+		old, new := d.GetChange("name")
+		return fmt.Errorf("dimension %s cannot be renamed from %q to %q: the API does not rename dimensions; keep the name, or declare a new nullplatform_dimension", d.Id(), old, new)
+	}
 	return nil
 }

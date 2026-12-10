@@ -52,7 +52,7 @@ output "dimension_status" {
 
 ### Required
 
-- `name` (String) The name of the dimension.
+- `name` (String) The name of the dimension. The API does not rename a dimension: changing it is refused at plan time.
 
 ### Optional
 
@@ -60,7 +60,7 @@ output "dimension_status" {
 - `application` (String) The slug of the application NRN component.
 - `namespace` (String) The slug of the namespace NRN component.
 - `nrn` (String) A system-wide unique ID representing the resource.
-- `order` (Number) The order of the dimension.
+- `order` (Number) The order of the dimension. Sent as 0 when not set.
 - `scope` (String) The slug of the scope NRN component.
 
 ### Read-Only
