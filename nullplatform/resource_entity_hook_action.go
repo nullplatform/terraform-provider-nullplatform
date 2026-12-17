@@ -28,12 +28,12 @@ func resourceEntityHookAction() *schema.Resource {
 			"entity": {
 				Type:        schema.TypeString,
 				Required:    true,
-				Description: "The type of entity affected by this entity hook action. Possible values: [`application`, `scope`, `deployment`]. Example: `scope`.",
+				Description: "The type of entity affected by this entity hook action. Possible values: [`application`, `scope`, `deployment`, `release`]. Example: `scope`.",
 			},
 			"action": {
 				Type:        schema.TypeString,
 				Required:    true,
-				Description: "The specific action you want to be notified about. Possible values: [`deployment:create`, `deployment:write`, `deployment:delete`, `scope:create`, `scope:write`, `scope:delete`, `application:create`, `application:write`, `application:delete`]. Example: `scope:create`.",
+				Description: "The specific action you want to be notified about. Possible values: [`deployment:create`, `deployment:write`, `deployment:delete`, `scope:create`, `scope:write`, `scope:delete`, `application:create`, `application:write`, `application:delete`, `release:create`]. Example: `scope:create`.",
 			},
 			"dimensions": {
 				Type:     schema.TypeMap,

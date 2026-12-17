@@ -98,8 +98,8 @@ resource "nullplatform_entity_hook_action" "scope_delete" {
 
 ### Required
 
-- `action` (String) The specific action you want to be notified about. Possible values: [`deployment:create`, `deployment:write`, `deployment:delete`, `scope:create`, `scope:write`, `scope:delete`, `application:create`, `application:write`, `application:delete`]. Example: `scope:create`.
-- `entity` (String) The type of entity affected by this entity hook action. Possible values: [`application`, `scope`, `deployment`]. Example: `scope`.
+- `action` (String) The specific action you want to be notified about. Possible values: [`deployment:create`, `deployment:write`, `deployment:delete`, `scope:create`, `scope:write`, `scope:delete`, `application:create`, `application:write`, `application:delete`, `release:create`]. Example: `scope:create`.
+- `entity` (String) The type of entity affected by this entity hook action. Possible values: [`application`, `scope`, `deployment`, `release`]. Example: `scope`.
 - `on` (String) Specifies the type of action that triggers the hook. Possible values: [`create`, `update`, `delete`]. Example: `create`.
 - `type` (String) The type of entity hook action. Note: Currently, only "hook" is supported. Possible values: [`hook`]. Example: `hook`.
 - `when` (String) Specifies whether the hook occurs before or after nullplatform's internal logic. Possible values: [`before`, `after`]. Example: `before`.
