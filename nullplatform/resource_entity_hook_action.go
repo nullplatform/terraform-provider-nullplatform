@@ -33,7 +33,7 @@ func resourceEntityHookAction() *schema.Resource {
 			"action": {
 				Type:        schema.TypeString,
 				Required:    true,
-				Description: "The specific action you want to be notified about. Possible values: [`deployment:create`, `deployment:write`, `deployment:delete`, `scope:create`, `scope:write`, `scope:delete`, `application:create`, `application:write`, `application:delete`, `release:create`]. Example: `scope:create`. Releases support only a `before` hook on `release:create`; any other release hook action is refused with a `400`.",
+				Description: "The specific action you want to be notified about. Possible values: [`deployment:create`, `deployment:write`, `deployment:delete`, `scope:create`, `scope:write`, `scope:delete`, `application:create`, `application:write`, `application:delete`, `release:create`]. Example: `scope:create`. Releases support only a `before` hook on `release:create` with `on: create`; any other release hook action is refused with a `400`.",
 			},
 			"dimensions": {
 				Type:     schema.TypeMap,
@@ -60,7 +60,7 @@ func resourceEntityHookAction() *schema.Resource {
 			"when": {
 				Type:        schema.TypeString,
 				Required:    true,
-				Description: "Specifies whether the hook occurs before or after nullplatform's internal logic. Possible values: [`before`, `after`]. Example: `before`. Releases support only a `before` hook on `release:create`; any other release hook action is refused with a `400`.",
+				Description: "Specifies whether the hook occurs before or after nullplatform's internal logic. Possible values: [`before`, `after`]. Example: `before`. Releases support only a `before` hook on `release:create` with `on: create`; any other release hook action is refused with a `400`.",
 			},
 			"type": {
 				Type:        schema.TypeString,
@@ -70,7 +70,7 @@ func resourceEntityHookAction() *schema.Resource {
 			"on": {
 				Type:        schema.TypeString,
 				Required:    true,
-				Description: "Specifies the type of action that triggers the hook. Possible values: [`create`, `update`, `delete`]. Example: `create`.",
+				Description: "Specifies the type of action that triggers the hook. Possible values: [`create`, `update`, `delete`]. Example: `create`. A release hook takes only `create`.",
 			},
 		}),
 	}
