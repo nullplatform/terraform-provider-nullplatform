@@ -98,11 +98,11 @@ resource "nullplatform_entity_hook_action" "scope_delete" {
 
 ### Required
 
-- `action` (String) The specific action you want to be notified about. Possible values: [`deployment:create`, `deployment:write`, `deployment:delete`, `scope:create`, `scope:write`, `scope:delete`, `application:create`, `application:write`, `application:delete`]. Example: `scope:create`.
-- `entity` (String) The type of entity affected by this entity hook action. Possible values: [`application`, `scope`, `deployment`]. Example: `scope`.
-- `on` (String) Specifies the type of action that triggers the hook. Possible values: [`create`, `update`, `delete`]. Example: `create`.
+- `action` (String) The specific action you want to be notified about. Possible values: [`deployment:create`, `deployment:write`, `deployment:delete`, `scope:create`, `scope:write`, `scope:delete`, `application:create`, `application:write`, `application:delete`, `release:create`]. Example: `scope:create`. Releases support only a `before` hook on `release:create` with `on: create`; any other release hook action is refused with a `400`.
+- `entity` (String) The type of entity affected by this entity hook action. Possible values: [`application`, `scope`, `deployment`, `release`]. Example: `scope`.
+- `on` (String) Specifies the type of action that triggers the hook. Possible values: [`create`, `update`, `delete`]. Example: `create`. A release hook takes only `create`.
 - `type` (String) The type of entity hook action. Note: Currently, only "hook" is supported. Possible values: [`hook`]. Example: `hook`.
-- `when` (String) Specifies whether the hook occurs before or after nullplatform's internal logic. Possible values: [`before`, `after`]. Example: `before`.
+- `when` (String) Specifies whether the hook occurs before or after nullplatform's internal logic. Possible values: [`before`, `after`]. Example: `before`. Releases support only a `before` hook on `release:create` with `on: create`; any other release hook action is refused with a `400`.
 
 ### Optional
 
