@@ -91,6 +91,17 @@ type PackageRevision struct {
 	PackageID  string             `json:"package_id,omitempty"`
 	Version    string             `json:"version,omitempty"`
 	Components []PackageComponent `json:"components,omitempty"`
+	// Manifest is the manifest the version keeps, when it was published by
+	// running one. A version that keeps none brings nothing to run.
+	Manifest json.RawMessage `json:"manifest,omitempty"`
+}
+
+// KeepsManifest says whether installing or configuring this version is a run
+// of its manifest: the platform creates what it says and runs its hooks. A
+// version without one is installed by its installation alone.
+func (r *PackageRevision) KeepsManifest() bool {
+	manifest := bytes.TrimSpace(r.Manifest)
+	return len(manifest) > 0 && !bytes.Equal(manifest, []byte("null"))
 }
 
 type packageListResponse struct {

@@ -2,6 +2,7 @@ package nullplatform
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -271,6 +272,8 @@ type NullOps interface {
 	GetPackageInstallation(id string) (*PackageInstallation, error)
 	PatchPackageInstallation(id string, body *PackageInstallationPatch) (*PackageInstallation, error)
 	DeletePackageInstallation(id string) error
+	GetPackageConfiguration(id string) (*PackageConfiguration, error)
+	RunPackageCommand(ctx context.Context, path string, body map[string]any) (map[string]any, error)
 	ListPackageRevisions(packageID string) ([]*PackageRevision, error)
 	GetPackageRevision(packageID, revisionID string) (*PackageRevision, error)
 	SetPackageTag(packageID, name string, body *PackageTagSet) error
