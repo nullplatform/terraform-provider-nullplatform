@@ -488,3 +488,40 @@ func TestPackageRevision_KeepsManifestOnlyWhenItHoldsOne(t *testing.T) {
 		}
 	}
 }
+
+// The run's reason is the task's last line. What the task wrote before it is
+// only on this machine, so it follows the reason in the error.
+func TestRunPackageCommand_AFailedRunCarriesWhatItsTaskWrote(t *testing.T) {
+	url, commit := packageSource(t, map[string]string{
+		"deploy": "echo 'applying 3 manifests'\necho 'deployment/api rolled out'\necho 'the ingress was refused: no class nginx' >&2\nexit 1\n",
+		"quick":  "echo 'no credentials' >&2\nexit 1\n",
+	})
+	stubMise(t)
+	client, _ := runAPI(t, append(hookRun(t, url, commit, `{"kind":"task","runner":"rev-1","task":"deploy"}`)[:2],
+		`{"status":"failed","error":"after_configure, task deploy: the ingress was refused: no class nginx"}`)...)
+
+	_, err := client.RunPackageCommand(context.Background(), PACKAGE_CONFIGURE_PATH, nil)
+	want := "after_configure, task deploy: the ingress was refused: no class nginx\n\nWhat the task deploy wrote:\napplying 3 manifests\ndeployment/api rolled out\nthe ingress was refused: no class nginx"
+	if err == nil || err.Error() != want {
+		t.Fatalf("err = %q, want %q", err, want)
+	}
+
+	// One line is the reason itself: it is not said twice.
+	client, _ = runAPI(t, append(hookRun(t, url, commit, `{"kind":"task","runner":"rev-1","task":"quick"}`)[:2],
+		`{"status":"failed","error":"before_install, task quick: no credentials"}`)...)
+	if _, err := client.RunPackageCommand(context.Background(), PACKAGE_INSTALL_PATH, nil); err == nil || err.Error() != "before_install, task quick: no credentials" {
+		t.Fatalf("err = %q", err)
+	}
+}
+
+// A task that writes without end is cut to its last part.
+func TestRunPackageCommand_WhatALongTaskWroteIsCutToItsEnd(t *testing.T) {
+	url, commit := packageSource(t, map[string]string{"chatty": "i=0\nwhile [ $i -lt 400 ]; do echo \"line $i of the build log\"; i=$((i+1)); done\necho 'the build failed' >&2\nexit 1\n"})
+	stubMise(t)
+	client, _ := runAPI(t, append(hookRun(t, url, commit, `{"kind":"task","runner":"rev-1","task":"chatty"}`)[:2], `{"status":"failed","error":"after_install, task chatty: the build failed"}`)...)
+
+	_, err := client.RunPackageCommand(context.Background(), PACKAGE_INSTALL_PATH, nil)
+	if err == nil || !strings.HasSuffix(err.Error(), "line 399 of the build log\nthe build failed") || strings.Contains(err.Error(), "line 0 of") || len(err.Error()) > 4300 {
+		t.Fatalf("err has %d bytes and ends %q", len(err.Error()), err.Error()[len(err.Error())-60:])
+	}
+}

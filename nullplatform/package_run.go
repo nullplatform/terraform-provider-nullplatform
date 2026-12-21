@@ -93,7 +93,9 @@ func (c *NullClient) RunPackageCommand(ctx context.Context, path string, body ma
 			if reason == "" {
 				reason = "the run failed, and the platform did not say why"
 			}
-			return got.Result, errors.New(reason)
+			// The reason is one line. What the task that failed wrote before it
+			// is only on this machine: it goes with the error.
+			return got.Result, errors.New(reason + machine.failed)
 		case "pending":
 		default:
 			return nil, fmt.Errorf("POST %s answered a run that is %q, which this version of the provider does not know: upgrade the provider", path, got.Status)
@@ -167,6 +169,9 @@ type packageRunMachine struct {
 	// runners is the source of each version the run readied, by the name the
 	// run gave it. They are removed when the command ends.
 	runners map[string]*packageTaskRunner
+	// failed is what the last task that failed wrote, when it wrote more than
+	// its last line: worded to follow the reason the run stopped for.
+	failed string
 }
 
 // close removes every source the run fetched.
@@ -237,8 +242,14 @@ func (m *packageRunMachine) task(work map[string]any) (any, error) {
 	}
 	env["NP_API_URL"] = "https://" + m.client.ApiURL
 
-	said, err := runner.run(m.ctx, task, env)
+	said, wrote, err := runner.run(m.ctx, task, env)
 	if err != nil {
+		if wrote = strings.TrimSpace(wrote); strings.Contains(wrote, "\n") {
+			if len(wrote) > 4096 {
+				wrote = wrote[len(wrote)-4096:]
+			}
+			m.failed = fmt.Sprintf("\n\nWhat the task %s wrote:\n%s", task, wrote)
+		}
 		return nil, err
 	}
 	return map[string]any{"id": said.ID, "created": said.Created, "outputs": said.Outputs}, nil
@@ -326,10 +337,11 @@ type packageTaskAnswer struct {
 }
 
 // run executes one task of the package with mise, in the package's directory
-// of the fetched source, and reads its answer.
-func (r *packageTaskRunner) run(ctx context.Context, task string, env map[string]string) (packageTaskAnswer, error) {
+// of the fetched source, and reads its answer. It also answers what the task
+// wrote.
+func (r *packageTaskRunner) run(ctx context.Context, task string, env map[string]string) (packageTaskAnswer, string, error) {
 	if _, err := exec.LookPath("mise"); err != nil {
-		return packageTaskAnswer{}, errors.New("mise is not on the PATH of the machine that runs Terraform, and the package's tasks run with it: install it (https://mise.jdx.dev), or set `no_hooks` to leave out what the tasks make")
+		return packageTaskAnswer{}, "", errors.New("mise is not on the PATH of the machine that runs Terraform, and the package's tasks run with it: install it (https://mise.jdx.dev), or set `no_hooks` to leave out what the tasks make")
 	}
 	// The file the task answers in: emptied for each task. It is in a directory
 	// made for this run, so writing it cannot fail; a task that removes it said
@@ -364,12 +376,13 @@ func (r *packageTaskRunner) run(ctx context.Context, task string, env map[string
 		// The reason is the task's own last line, as the package words it. A
 		// task that says nothing leaves how it ended.
 		if last := lastLineOfTask(said.String()); last != "" {
-			return packageTaskAnswer{}, errors.New(last)
+			return packageTaskAnswer{}, said.String(), errors.New(last)
 		}
-		return packageTaskAnswer{}, fmt.Errorf("the task %s failed: %v", task, err)
+		return packageTaskAnswer{}, said.String(), fmt.Errorf("the task %s failed: %v", task, err)
 	}
 	raw, _ := os.ReadFile(output)
-	return readPackageTaskAnswer(string(raw))
+	answer, err := readPackageTaskAnswer(string(raw))
+	return answer, said.String(), err
 }
 
 // trustingPackageSource answers env with dir added to the directories mise is
