@@ -70,7 +70,8 @@ func resourcePackageConfiguration() *schema.Resource {
 					"`${values.…}`, by the names the package chose. The platform keeps them in the " +
 					"package's own forms and does not answer them with the place, so a value changed " +
 					"outside Terraform is not seen. A value the place already has and this leaves out " +
-					"keeps what it had.",
+					"keeps what it had. Like `nullplatform_provider_config`'s `attributes` it is not " +
+					"marked sensitive: a secret given here shows in plans and is kept in the state.",
 			},
 			"version": {
 				Type:     schema.TypeString,
