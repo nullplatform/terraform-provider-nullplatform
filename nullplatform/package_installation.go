@@ -28,14 +28,30 @@ type PackageInstallationCreate struct {
 	PackageID         string   `json:"package_id"`
 	DefaultRevisionID string   `json:"default_revision_id,omitempty"`
 	VisibleTo         []string `json:"visible_to,omitempty"`
+	// Meta is the package's parameters where it is installed, a JSON object.
+	// Left out when the operator gave none.
+	Meta json.RawMessage `json:"meta,omitempty"`
 }
 
 // PackageInstallationPatch moves an installation's default revision or its
-// visibility. The package and the NRN are fixed: changing either is another
-// installation.
+// visibility, or replaces its parameters. The package and the NRN are fixed:
+// changing either is another installation.
 type PackageInstallationPatch struct {
-	DefaultRevisionID string   `json:"default_revision_id,omitempty"`
-	VisibleTo         []string `json:"visible_to,omitempty"`
+	DefaultRevisionID string          `json:"default_revision_id,omitempty"`
+	VisibleTo         []string        `json:"visible_to,omitempty"`
+	Meta              json.RawMessage `json:"meta,omitempty"`
+}
+
+// PackageRecordedResource is one thing installing a package, or configuring it
+// for a place, created or adopted: a component of its manifest, or what a task
+// of the package made (resource type `hook`).
+type PackageRecordedResource struct {
+	Name         string `json:"name"`
+	ResourceType string `json:"resource_type"`
+	ID           string `json:"id"`
+	Ref          string `json:"ref"`
+	Origin       string `json:"origin"`
+	Version      string `json:"version"`
 }
 
 type PackageInstallation struct {
@@ -46,6 +62,13 @@ type PackageInstallation struct {
 	DefaultVersion    string   `json:"default_version,omitempty"`
 	VisibleTo         []string `json:"visible_to,omitempty"`
 	CreatedBy         string   `json:"created_by,omitempty"`
+	// What a run of the package's manifest leaves on the installation. An
+	// installation nothing was run for says active, and none of the rest.
+	Meta      json.RawMessage           `json:"meta,omitempty"`
+	Status    string                    `json:"status,omitempty"`
+	Message   string                    `json:"message,omitempty"`
+	Resources []PackageRecordedResource `json:"resources,omitempty"`
+	Outputs   map[string]any            `json:"outputs,omitempty"`
 }
 
 func (c *NullClient) CreatePackageInstallation(body *PackageInstallationCreate) (*PackageInstallation, error) {
