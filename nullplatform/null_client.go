@@ -409,6 +409,7 @@ func (c *NullClient) MakeRequest(method, path string, body *bytes.Buffer) (*http
 		req.Header.Set("Content-Type", "application/json")
 	}
 	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", c.Token.AccessToken))
+	req.Header.Set("User-Agent", userAgent())
 
 	if method != http.MethodGet {
 		return c.Client.Do(req)
@@ -469,6 +470,7 @@ func (c *NullClient) getToken() diag.Diagnostics {
 	}
 
 	r.Header.Add("Content-Type", "application/json")
+	r.Header.Set("User-Agent", userAgent())
 
 	res, err := c.Client.Do(r)
 	if err != nil {

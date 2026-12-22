@@ -11,6 +11,10 @@ import (
 	"github.com/nullplatform/terraform-provider-nullplatform/nullplatform"
 )
 
+// version is the released version, set by the release build (-X main.version in
+// .goreleaser.yml). Any other build leaves it empty.
+var version string
+
 // Run "go generate" to format example terraform files and generate the docs for the registry/website
 
 // If you do not have terraform installed, you can remove the formatting command, but its suggested to
@@ -27,6 +31,10 @@ import (
 // cannot express.
 func main() {
 	ctx := context.Background()
+
+	if version != "" {
+		nullplatform.ProviderVersion = version
+	}
 
 	providers := []func() tfprotov5.ProviderServer{
 		nullplatform.Provider().GRPCProvider,
