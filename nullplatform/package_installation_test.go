@@ -167,3 +167,17 @@ func TestPackageInstallationResource_AReadFailureKeepsTheInstallationInState(t *
 		t.Errorf("id = %q, want the installation kept in state", d.Id())
 	}
 }
+
+// The installation's parameters travel as the JSON the operator wrote: a
+// document that is not JSON cannot be sent, and the request is never made.
+func TestPackageInstallationClient_ParametersThatAreNotJSONAreNotSent(t *testing.T) {
+	client, seen, _ := installationAPI(t, http.StatusCreated, `{"id":"inst-1"}`)
+
+	_, err := client.CreatePackageInstallation(&PackageInstallationCreate{Nrn: "organization=1", PackageID: "pkg", Meta: []byte("{")})
+	if err == nil || !strings.Contains(err.Error(), "error encoding package installation") {
+		t.Fatalf("err = %v", err)
+	}
+	if seen.Method != "" {
+		t.Errorf("a %s request was made", seen.Method)
+	}
+}

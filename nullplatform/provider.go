@@ -91,6 +91,7 @@ func Provider() *schema.Provider {
 			"nullplatform_artifact":                           resourcePlatformArtifact(),
 			"nullplatform_package":                            resourcePackage(),
 			"nullplatform_package_installation":               resourcePackageInstallation(),
+			"nullplatform_package_configuration":              resourcePackageConfiguration(),
 			"nullplatform_workflow":                           resourceWorkflow(),
 			"nullplatform_workflow_alias":                     resourceWorkflowAlias(),
 

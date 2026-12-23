@@ -22,6 +22,12 @@ type PackageInstallationContract struct {
 // omitted visible_to is [nrn], and a delete is refused while a service born
 // from the installation is alive. Messages are the API's own.
 func RegisterPackageInstallation(s *Server, contract *PackageInstallationContract) {
+	s.RegisterWith("package_installations", "inst", Options{CreateStatus: http.StatusCreated}, packageInstallationHooks(contract))
+}
+
+// packageInstallationHooks is the installation rules as hooks, for whoever
+// mounts /package_installations.
+func packageInstallationHooks(contract *PackageInstallationContract) Hooks {
 	revision := func(item Item, revisionID string) *Refusal {
 		version, ok := contract.Revisions[revisionID]
 		if !ok {
@@ -32,7 +38,7 @@ func RegisterPackageInstallation(s *Server, contract *PackageInstallationContrac
 		return nil
 	}
 
-	s.RegisterWith("package_installations", "inst", Options{CreateStatus: http.StatusCreated}, Hooks{
+	return Hooks{
 		OnCreate: func(_ *Server, item Item) *Refusal {
 			revisionID, _ := item["default_revision_id"].(string)
 			if revisionID == "" {
@@ -45,6 +51,9 @@ func RegisterPackageInstallation(s *Server, contract *PackageInstallationContrac
 				item["visible_to"] = []any{item["nrn"]}
 			}
 			item["created_by"] = "3"
+			if _, set := item["status"]; !set {
+				item["status"] = "active"
+			}
 			return nil
 		},
 		OnPatch: func(_ *Server, existing, patch Item) *Refusal {
@@ -56,6 +65,12 @@ func RegisterPackageInstallation(s *Server, contract *PackageInstallationContrac
 			if visibleTo, ok := patch["visible_to"]; ok {
 				existing["visible_to"] = visibleTo
 			}
+			// What a run records, and the package's parameters: stored as stated.
+			for _, key := range []string{"meta", "status", "message", "resources", "outputs"} {
+				if value, ok := patch[key]; ok {
+					existing[key] = value
+				}
+			}
 			return nil
 		},
 		OnDelete: func(_ *Server, item Item) *Refusal {
@@ -65,5 +80,5 @@ func RegisterPackageInstallation(s *Server, contract *PackageInstallationContrac
 			}
 			return nil
 		},
-	})
+	}
 }
